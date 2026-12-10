@@ -3,6 +3,14 @@
 - `web/`: Next.js frontend
 - `server/`: FastAPI backend
 
+## Run both
+
+```powershell
+.\dev.ps1
+```
+
+Starts the web app and the server in one terminal, installing dependencies on the first run. `Ctrl+C` stops both.
+
 ## Web
 
 ```powershell
