@@ -6,10 +6,10 @@
 
 ## Current state
 
-Only the skeleton exists. The globe, data integrations and streaming described below are **planned, not built**.
+The interactive globe works. The data integrations and streaming described below are **planned, not built**.
 
-- `web/`: Next.js 16, React 19, TypeScript, Tailwind 4 (App Router). The page is a placeholder.
-- `server/`: FastAPI with `/health` and some in-memory `/items` practice endpoints.
+- `web/`: Next.js 16, React 19, TypeScript, Tailwind 4 (App Router). The globe is in `app/Globe.tsx`, with its texture in `public/earth.jpg`.
+- `server/`: FastAPI with `/health` only.
 
 ## Commands
 
@@ -70,13 +70,7 @@ Show where flights *could* go, next to where planes currently are: possible rout
 
 ## 3D globe
 
-The rendering library is not chosen yet. Options:
-
-- **CesiumJS**: real geospatial globe with terrain, imagery and time-based positions. Suggested starting point.
-- **three.js / react-three-fiber**: full visual control, but geographic math is up to us.
-- **globe.gl**: quickest to prototype.
-
-The globe is client-only, so load it from a Client Component without server rendering.
+Built with three.js through react-three-fiber and drei. The Earth is a sphere of radius 1 with an equirectangular texture (Solar System Scope, CC BY 4.0; keep the on-page credit).
 
 ## Conventions
 
@@ -89,7 +83,7 @@ The globe is client-only, so load it from a Client Component without server rend
 
 ## Suggested build order
 
-1. Globe rendering in `web/`
+1. Globe rendering in `web/` (done)
 2. Earthquakes end to end (free, simple, low volume) with SSE
 3. Satellites
 4. Planes
