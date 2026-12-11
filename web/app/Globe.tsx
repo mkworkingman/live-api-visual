@@ -3,7 +3,14 @@
 import { Suspense, useEffect, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Stars, useTexture } from "@react-three/drei";
-import { MathUtils, PerspectiveCamera, SRGBColorSpace } from "three";
+import {
+  AdditiveBlending,
+  BackSide,
+  Color,
+  MathUtils,
+  PerspectiveCamera,
+  SRGBColorSpace,
+} from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { TileManager } from "./earthTiles";
 
@@ -19,6 +26,81 @@ function Earth() {
       <sphereGeometry args={[0.996, 64, 64]} />
       <meshStandardMaterial map={map} />
     </mesh>
+  );
+}
+
+const GLOW_COLOR = "#4aa3ff";
+
+// Outer halo: brightness depends on how close the view ray passes to the globe,
+// so it hugs the limb at any zoom level.
+const haloMaterial = {
+  transparent: true,
+  depthWrite: false,
+  toneMapped: false,
+  side: BackSide,
+  blending: AdditiveBlending,
+  uniforms: { uColor: { value: new Color(GLOW_COLOR) }, uOuter: { value: 1.35 } },
+  vertexShader: /* glsl */ `
+    varying vec3 vWorld;
+    void main() {
+      vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+      gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform vec3 uColor;
+    uniform float uOuter;
+    varying vec3 vWorld;
+    void main() {
+      vec3 dir = normalize(vWorld - cameraPosition);
+      float h = length(cross(dir, cameraPosition));
+      float t = clamp((h - 1.0) / (uOuter - 1.0), 0.0, 1.0);
+      float glow = pow(1.0 - t, 3.0);
+      gl_FragColor = vec4(uColor * glow, glow);
+    }
+  `,
+};
+
+// Thin inner rim so the edge of the planet itself is lit, like atmosphere seen from space.
+const rimMaterial = {
+  transparent: true,
+  depthWrite: false,
+  toneMapped: false,
+  blending: AdditiveBlending,
+  uniforms: { uColor: { value: new Color(GLOW_COLOR) } },
+  vertexShader: /* glsl */ `
+    varying vec3 vNormal;
+    varying vec3 vView;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vNormal = normalize(normalMatrix * normal);
+      vView = normalize(-mv.xyz);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform vec3 uColor;
+    varying vec3 vNormal;
+    varying vec3 vView;
+    void main() {
+      float rim = pow(1.0 - max(dot(normalize(vNormal), normalize(vView)), 0.0), 3.0);
+      gl_FragColor = vec4(uColor * rim * 0.7, rim);
+    }
+  `,
+};
+
+function Atmosphere() {
+  return (
+    <>
+      <mesh>
+        <sphereGeometry args={[1.35, 64, 64]} />
+        <shaderMaterial args={[haloMaterial]} />
+      </mesh>
+      <mesh>
+        <sphereGeometry args={[1.012, 64, 64]} />
+        <shaderMaterial args={[rimMaterial]} />
+      </mesh>
+    </>
   );
 }
 
@@ -73,6 +155,7 @@ export default function Globe() {
         <Earth />
       </Suspense>
       <EarthTiles />
+      <Atmosphere />
       <ZoomAdaptive />
       {/* drag to rotate, scroll to zoom */}
       <OrbitControls
