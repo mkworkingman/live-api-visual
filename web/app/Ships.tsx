@@ -12,6 +12,7 @@ import {
   Vector3,
 } from "three";
 import { extrapolate, planeStore, toVector } from "./planes/store";
+import { satStore } from "./satellites/store";
 import { shipCategory, shipStore, type Ship } from "./ships/store";
 
 const MAX_SHIPS = 120000;
@@ -196,7 +197,10 @@ function ShipMarkers() {
         }
       }
       shipStore.select(best);
-      if (best) planeStore.select(null); // one selection at a time across layers
+      if (best) {
+        planeStore.select(null); // one selection at a time across layers
+        satStore.select(null);
+      }
     };
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointerup", onUp);

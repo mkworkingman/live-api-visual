@@ -12,6 +12,7 @@ The interactive globe works. The data integrations and streaming described below
 - `server/`: FastAPI with `/health`, the GIBS tile proxy, the planes layer (`planes.py`) and the ships layer (`ships.py`).
 - Planes (done): OpenSky world snapshot over SSE (`/planes/stream`, every 15 min anonymous or 90 s with `OPENSKY_CLIENT_ID`/`OPENSKY_CLIENT_SECRET` in `server/.env`, see `.env.example`), adsb.lol local data every 5 s when zoomed in (`/planes/near`), and click-to-select with a dashed origin→destination arc from adsb.lol's route guess (`/planes/route/{callsign}`; it was returning errors when built, so the UI shows "Route unknown"). Client state is in `web/app/planes/store.ts`; positions are dead-reckoned from heading and speed between updates.
 - Ships (done, no key needed): Open Waters AIS (aisstream.io closed to new sign-ups and shuts down 2026-12-31). A thinned world sample from its zoom-3 vector tiles every 60 s over SSE (`/ships/stream`, decoded by `server/mvt.py`), plus every ship in a ~10 degree box around the camera when zoomed in (`/ships/near`, the free tier caps a request at 100 sq degrees). Hull-shaped icons coloured by AIS ship type; click for name, speed, heading, destination. Client state in `web/app/ships/store.ts`. Set `AIS_USER_AGENT` in `server/.env` to add your contact, as Open Waters asks.
+- Satellites (done, no key needed): CelesTrak `active` group (~17,000 objects). `server/satellites.py` caches the elements on disk (`server/.cache/satellites.json`) and refreshes every 3 h, because CelesTrak answers 403 to repeated downloads inside its 2 h window; the browser loads them from `/satellites` and propagates with `satellite.js` (SGP4) in 3 ms slices per frame, then moves each point along its velocity between recomputes. Drawn at true altitude, so the geostationary belt shows as a ring at 6.6 Earth radii (max zoom is 10). Click one for altitude, speed, orbit time and its orbit line. Client state in `web/app/satellites/store.ts`.
 
 ## Commands
 
@@ -61,7 +62,7 @@ Candidate providers. Check current terms, rate limits and auth in their docs bef
 | --- | --- | --- |
 | Planes | OpenSky Network, adsb.lol | Poll every few seconds or slower, within limits |
 | Ships | Open Waters AIS (no key; AISStream is shutting down) | Poll: world tiles every minute, viewport box every few seconds |
-| Satellites | CelesTrak orbital elements | Fetch a few times a day; compute positions locally (SGP4, e.g. `satellite.js`) |
+| Satellites | CelesTrak orbital elements (done) | Fetch every 3 h; compute positions locally (SGP4, `satellite.js`) |
 | Earthquakes | USGS GeoJSON feeds | Poll about once a minute |
 | Weather | Open-Meteo; NASA GIBS for imagery | Poll every 10+ minutes |
 | Natural events | NASA EONET (storms, volcanoes), NASA FIRMS (fires) | Poll every 10+ minutes |

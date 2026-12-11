@@ -14,6 +14,7 @@ import {
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { TileManager } from "./earthTiles";
 import Planes from "./Planes";
+import Satellites from "./Satellites";
 import Ships from "./Ships";
 
 function Earth() {
@@ -158,6 +159,7 @@ export default function Globe() {
       </Suspense>
       <EarthTiles />
       <Ships />
+      <Satellites />
       <Planes />
       <Atmosphere />
       <ZoomAdaptive />
@@ -166,7 +168,7 @@ export default function Globe() {
         makeDefault
         enablePan={false}
         minDistance={1.03}
-        maxDistance={6}
+        maxDistance={10}
         rotateSpeed={0.5}
       />
     </Canvas>

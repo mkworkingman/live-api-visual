@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { planeStore, type Plane } from "./planes/store";
+import { satStore } from "./satellites/store";
 import { shipCategory, shipStore, type Ship } from "./ships/store";
 
 const M_TO_FT = 3.28084;
@@ -13,6 +14,10 @@ function useStore<T>(get: () => T, fallback: T) {
 
 function useShipStore<T>(get: () => T, fallback: T) {
   return useSyncExternalStore(shipStore.subscribe, get, () => fallback);
+}
+
+function useSatStore<T>(get: () => T, fallback: T) {
+  return useSyncExternalStore(satStore.subscribe, get, () => fallback);
 }
 
 function Switch({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }) {
@@ -43,6 +48,71 @@ const CATEGORY_LABEL = {
   other: "Vessel",
 };
 
+const SAT_KIND = {
+  other: "Satellite",
+  starlink: "Starlink satellite",
+  navigation: "Navigation satellite",
+  station: "Space station",
+};
+
+function SelectedSatellite({ id }: { id: number }) {
+  const [info, setInfo] = useState<{
+    name: string;
+    kind: string;
+    designator: string;
+    altitudeKm: number;
+    speedKms: number;
+    inclination: number;
+    periodMin: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const read = () => {
+      const i = satStore.indexOf(id);
+      if (i < 0 || !satStore.valid[i]) return setInfo(null);
+      const j = i * 3;
+      const r = Math.hypot(satStore.pos[j], satStore.pos[j + 1], satStore.pos[j + 2]);
+      setInfo({
+        name: satStore.names[i],
+        kind: SAT_KIND[satStore.category[i]],
+        designator: satStore.designator[i],
+        altitudeKm: r - 6371,
+        speedKms: Math.hypot(satStore.vel[j], satStore.vel[j + 1], satStore.vel[j + 2]),
+        inclination: satStore.inclination[i],
+        periodMin: 1440 / satStore.meanMotion[i],
+      });
+    };
+    read();
+    const t = setInterval(read, 1000);
+    return () => clearInterval(t);
+  }, [id]);
+
+  if (!info) return null;
+  return (
+    <div className="pointer-events-auto absolute left-3 top-36 w-64 rounded-lg bg-black/70 p-3 text-sm text-white backdrop-blur">
+      <div className="mb-2 flex items-baseline justify-between">
+        <span className="text-lg font-semibold">{info.name}</span>
+        <button
+          onClick={() => satStore.select(null)}
+          className="text-white/50 hover:text-white"
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+      <div className="mb-2 text-white/80">{info.kind}</div>
+      <dl className="space-y-0.5">
+        <Row label="Altitude" value={`${Math.round(info.altitudeKm).toLocaleString("en")} km`} />
+        <Row label="Speed" value={`${info.speedKms.toFixed(2)} km/s`} />
+        <Row label="Orbit time" value={`${info.periodMin.toFixed(1)} min`} />
+        <Row label="Inclination" value={`${info.inclination.toFixed(1)}°`} />
+        <Row label="NORAD ID" value={String(id)} />
+        <Row label="Launch ID" value={info.designator} />
+      </dl>
+    </div>
+  );
+}
+
 function SelectedShip({ id }: { id: string }) {
   const [ship, setShip] = useState<Ship | null>(null);
   useEffect(() => {
@@ -53,7 +123,7 @@ function SelectedShip({ id }: { id: string }) {
   }, [id]);
   if (!ship) return null;
   return (
-    <div className="pointer-events-auto absolute left-3 top-24 w-64 rounded-lg bg-black/70 p-3 text-sm text-white backdrop-blur">
+    <div className="pointer-events-auto absolute left-3 top-36 w-64 rounded-lg bg-black/70 p-3 text-sm text-white backdrop-blur">
       <div className="mb-2 flex items-baseline justify-between">
         <span className="text-lg font-semibold">{ship.name || `MMSI ${ship.id}`}</span>
         <button
@@ -107,7 +177,7 @@ function SelectedPlane({ id }: { id: string }) {
   if (!plane) return null;
   const climbing = plane.vrate > 1 ? "climbing" : plane.vrate < -1 ? "descending" : "level";
   return (
-    <div className="pointer-events-auto absolute left-3 top-24 w-64 rounded-lg bg-black/70 p-3 text-sm text-white backdrop-blur">
+    <div className="pointer-events-auto absolute left-3 top-36 w-64 rounded-lg bg-black/70 p-3 text-sm text-white backdrop-blur">
       <div className="mb-2 flex items-baseline justify-between">
         <span className="text-lg font-semibold">{plane.callsign || plane.id.toUpperCase()}</span>
         <button
@@ -167,6 +237,13 @@ export default function PlanesHud() {
   const shipSummary = useShipStore(shipStore.getSummary, shipStore.summary);
   const shipsVisible = useShipStore(shipStore.getVisible, true);
   const shipSelected = useShipStore(shipStore.getSelected, null);
+  const satSummary = useSatStore(satStore.getSummary, satStore.summary);
+  const satsVisible = useSatStore(satStore.getVisible, true);
+  const satSelected = useSatStore(satStore.getSelected, null);
+  const satStatus =
+    satSummary.loaded && now && satSummary.fetchedAtMs
+      ? `${satSummary.count.toLocaleString("en")} satellites · orbit data ${age(now - satSummary.fetchedAtMs)} old`
+      : (satSummary.error ?? "Loading orbits…");
   const shipStatus =
     shipSummary.count > 0
       ? `${shipSummary.count.toLocaleString("en")} ships · ${shipSummary.detailed ? "full detail in view" : "world sample, zoom in for all"}`
@@ -177,6 +254,7 @@ export default function PlanesHud() {
       <div className="absolute right-3 top-3 flex w-44 flex-col gap-1.5">
         <Switch label="Show planes" on={visible} onToggle={() => planeStore.setVisible(!visible)} />
         <Switch label="Show ships" on={shipsVisible} onToggle={() => shipStore.setVisible(!shipsVisible)} />
+        <Switch label="Show satellites" on={satsVisible} onToggle={() => satStore.setVisible(!satsVisible)} />
       </div>
       <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5 text-xs text-white/80">
         <div className="rounded-md bg-black/60 px-3 py-1.5 backdrop-blur">
@@ -197,9 +275,16 @@ export default function PlanesHud() {
             <span className="ml-2 text-amber-300">{shipSummary.error}</span>
           )}
         </div>
+        <div className="rounded-md bg-black/60 px-3 py-1.5 backdrop-blur">
+          <span
+            className={`mr-2 inline-block size-2 rounded-full ${satSummary.loaded ? "bg-emerald-400" : "bg-amber-400"}`}
+          />
+          {satStatus}
+        </div>
       </div>
       {selected && <SelectedPlane id={selected} />}
       {shipSelected && <SelectedShip id={shipSelected} />}
+      {satSelected !== null && <SelectedSatellite id={satSelected} />}
     </>
   );
 }

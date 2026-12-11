@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
       { source: "/tiles/:path*", destination: `${backend}/tiles/:path*` },
       { source: "/planes/:path*", destination: `${backend}/planes/:path*` },
       { source: "/planes", destination: `${backend}/planes` },
+      { source: "/satellites", destination: `${backend}/satellites` },
       { source: "/ships/:path*", destination: `${backend}/ships/:path*` },
     ];
   },

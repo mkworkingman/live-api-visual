@@ -13,6 +13,7 @@ import {
   Matrix4,
   Vector3,
 } from "three";
+import { satStore } from "./satellites/store";
 import { shipStore } from "./ships/store";
 import {
   EARTH_RADIUS,
@@ -205,7 +206,10 @@ function PlaneMarkers() {
         }
       }
       planeStore.select(best);
-      if (best) shipStore.select(null); // one selection at a time across layers
+      if (best) {
+        shipStore.select(null); // one selection at a time across layers
+        satStore.select(null);
+      }
     };
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointerup", onUp);

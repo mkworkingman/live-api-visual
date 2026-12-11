@@ -6,6 +6,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Response
 
 import planes
+import satellites
 import ships
 
 GIBS_URL = "https://gibs.earthdata.nasa.gov/wmts/epsg4326/best"
@@ -27,6 +28,7 @@ async def lifespan(app: FastAPI):
         tasks = [
             asyncio.create_task(planes.poll_world(client)),
             asyncio.create_task(ships.poll_world(client)),
+            asyncio.create_task(satellites.poll(client)),
         ]
         yield
         for t in tasks:
@@ -36,6 +38,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 app.include_router(planes.router)
 app.include_router(ships.router)
+app.include_router(satellites.router)
 
 
 @app.get("/health")
