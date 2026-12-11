@@ -5,6 +5,8 @@ from pathlib import Path
 import httpx
 from fastapi import FastAPI, HTTPException, Response
 
+import planes
+
 GIBS_URL = "https://gibs.earthdata.nasa.gov/wmts/epsg4326/best"
 TILE_CACHE = Path(__file__).parent / ".cache" / "tiles"
 
@@ -21,10 +23,13 @@ MAX_ZOOM = 7
 async def lifespan(app: FastAPI):
     async with httpx.AsyncClient(timeout=15) as client:
         app.state.http = client
+        poller = asyncio.create_task(planes.poll_world(client))
         yield
+        poller.cancel()
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(planes.router)
 
 
 @app.get("/health")

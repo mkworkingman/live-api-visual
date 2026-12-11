@@ -9,7 +9,8 @@
 The interactive globe works. The data integrations and streaming described below are **planned, not built**.
 
 - `web/`: Next.js 16, React 19, TypeScript, Tailwind 4 (App Router). The globe is in `app/Globe.tsx`, with its texture in `public/earth.jpg`.
-- `server/`: FastAPI with `/health` only.
+- `server/`: FastAPI with `/health`, the GIBS tile proxy and the planes layer (`planes.py`).
+- Planes (done): OpenSky world snapshot over SSE (`/planes/stream`, every 15 min anonymous or 90 s with `OPENSKY_CLIENT_ID`/`OPENSKY_CLIENT_SECRET` in `server/.env`, see `.env.example`), adsb.lol local data every 5 s when zoomed in (`/planes/near`), and click-to-select with a dashed origin→destination arc from adsb.lol's route guess (`/planes/route/{callsign}`; it was returning errors when built, so the UI shows "Route unknown"). Client state is in `web/app/planes/store.ts`; positions are dead-reckoned from heading and speed between updates.
 
 ## Commands
 
