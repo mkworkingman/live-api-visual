@@ -1,9 +1,11 @@
 "use client";
 
-import { Suspense } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Suspense, useEffect, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Stars, useTexture } from "@react-three/drei";
-import { SRGBColorSpace } from "three";
+import { MathUtils, PerspectiveCamera, SRGBColorSpace } from "three";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { TileManager } from "./earthTiles";
 
 function Earth() {
   const map = useTexture("/earth.jpg", (texture) => {
@@ -13,10 +15,52 @@ function Earth() {
 
   return (
     <mesh>
-      <sphereGeometry args={[1, 64, 64]} />
+      {/* Slightly under radius 1 so its flat facets never poke through the GIBS tiles. */}
+      <sphereGeometry args={[0.996, 64, 64]} />
       <meshStandardMaterial map={map} />
     </mesh>
   );
+}
+
+// Sharper imagery tiles from NASA GIBS, drawn over the base texture as you zoom in.
+function EarthTiles() {
+  const [tiles] = useState(() => new TileManager());
+  const gl = useThree((state) => state.gl);
+
+  useEffect(() => {
+    tiles.setAnisotropy(gl.capabilities.getMaxAnisotropy());
+    return () => tiles.dispose();
+  }, [tiles, gl]);
+
+  useFrame(({ camera, size, viewport }) => {
+    tiles.update(
+      camera as PerspectiveCamera,
+      size.height * viewport.dpr,
+      performance.now(),
+    );
+  });
+
+  return <primitive object={tiles.group} />;
+}
+
+// Close to the surface the camera needs a nearer clip plane and slower rotation.
+function ZoomAdaptive() {
+  useFrame(({ camera, controls }) => {
+    const height = camera.position.length() - 1;
+    const near = MathUtils.clamp(height * 0.3, 0.003, 0.1);
+    if (camera.near !== near) {
+      camera.near = near;
+      camera.updateProjectionMatrix();
+    }
+    if (controls) {
+      (controls as unknown as OrbitControlsImpl).rotateSpeed = MathUtils.clamp(
+        height / 4,
+        0.03,
+        0.5,
+      );
+    }
+  });
+  return null;
 }
 
 export default function Globe() {
@@ -28,10 +72,13 @@ export default function Globe() {
       <Suspense fallback={null}>
         <Earth />
       </Suspense>
+      <EarthTiles />
+      <ZoomAdaptive />
       {/* drag to rotate, scroll to zoom */}
       <OrbitControls
+        makeDefault
         enablePan={false}
-        minDistance={1.3}
+        minDistance={1.03}
         maxDistance={6}
         rotateSpeed={0.5}
       />

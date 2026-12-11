@@ -72,6 +72,8 @@ Show where flights *could* go, next to where planes currently are: possible rout
 
 Built with three.js through react-three-fiber and drei. The Earth is a sphere of radius 1 with an equirectangular texture (Solar System Scope, CC BY 4.0; keep the on-page credit).
 
+Zooming in loads sharper imagery: `app/earthTiles.ts` (`TileManager`) draws NASA GIBS Blue Marble tiles (EPSG:4326, 500 m grid, levels 3-7) as patches slightly above the sphere, only where the camera looks, with the base texture as fallback. Tiles come through the FastAPI `/tiles/{layer}/{z}/{row}/{col}` endpoint (disk-cached in `server/.cache/`, layer allow-list) via a Next.js rewrite, so the browser never calls GIBS. Detail stops at about 500 m per pixel. Keep the GIBS credit on the page.
+
 ## Conventions
 
 - Commit directly to `main`.

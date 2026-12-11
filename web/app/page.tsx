@@ -10,6 +10,12 @@ export default function Home() {
       >
         Earth texture: Solar System Scope (CC BY 4.0)
       </a>
+      <a
+        href="https://earthdata.nasa.gov/gibs"
+        className="absolute bottom-6 right-3 text-xs text-white/50"
+      >
+        Close-up imagery: NASA GIBS (Blue Marble)
+      </a>
     </main>
   );
 }
