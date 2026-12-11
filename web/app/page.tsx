@@ -1,11 +1,11 @@
 import Globe from "./Globe";
-import PlanesHud from "./PlanesHud";
+import Hud from "./Hud";
 
 export default function Home() {
   return (
     <main className="relative h-dvh bg-black">
       <Globe />
-      <PlanesHud />
+      <Hud />
       <a
         href="https://www.solarsystemscope.com/textures/"
         className="absolute bottom-2 right-3 text-xs text-white/50"
@@ -19,7 +19,7 @@ export default function Home() {
         Close-up imagery: NASA GIBS (Blue Marble)
       </a>
       <p className="absolute bottom-10 right-3 text-xs text-white/50">
-        Planes: OpenSky Network, adsb.lol
+        Planes: OpenSky Network, adsb.lol · Ships: Open Waters AIS (AISHub)
       </p>
     </main>
   );

@@ -9,8 +9,9 @@
 The interactive globe works. The data integrations and streaming described below are **planned, not built**.
 
 - `web/`: Next.js 16, React 19, TypeScript, Tailwind 4 (App Router). The globe is in `app/Globe.tsx`, with its texture in `public/earth.jpg`.
-- `server/`: FastAPI with `/health`, the GIBS tile proxy and the planes layer (`planes.py`).
+- `server/`: FastAPI with `/health`, the GIBS tile proxy, the planes layer (`planes.py`) and the ships layer (`ships.py`).
 - Planes (done): OpenSky world snapshot over SSE (`/planes/stream`, every 15 min anonymous or 90 s with `OPENSKY_CLIENT_ID`/`OPENSKY_CLIENT_SECRET` in `server/.env`, see `.env.example`), adsb.lol local data every 5 s when zoomed in (`/planes/near`), and click-to-select with a dashed origin→destination arc from adsb.lol's route guess (`/planes/route/{callsign}`; it was returning errors when built, so the UI shows "Route unknown"). Client state is in `web/app/planes/store.ts`; positions are dead-reckoned from heading and speed between updates.
+- Ships (done, no key needed): Open Waters AIS (aisstream.io closed to new sign-ups and shuts down 2026-12-31). A thinned world sample from its zoom-3 vector tiles every 60 s over SSE (`/ships/stream`, decoded by `server/mvt.py`), plus every ship in a ~10 degree box around the camera when zoomed in (`/ships/near`, the free tier caps a request at 100 sq degrees). Hull-shaped icons coloured by AIS ship type; click for name, speed, heading, destination. Client state in `web/app/ships/store.ts`. Set `AIS_USER_AGENT` in `server/.env` to add your contact, as Open Waters asks.
 
 ## Commands
 
@@ -59,7 +60,7 @@ Candidate providers. Check current terms, rate limits and auth in their docs bef
 | Layer | Candidate source | Update style |
 | --- | --- | --- |
 | Planes | OpenSky Network, adsb.lol | Poll every few seconds or slower, within limits |
-| Ships | AISStream.io (needs API key) | Upstream WebSocket |
+| Ships | Open Waters AIS (no key; AISStream is shutting down) | Poll: world tiles every minute, viewport box every few seconds |
 | Satellites | CelesTrak orbital elements | Fetch a few times a day; compute positions locally (SGP4, e.g. `satellite.js`) |
 | Earthquakes | USGS GeoJSON feeds | Poll about once a minute |
 | Weather | Open-Meteo; NASA GIBS for imagery | Poll every 10+ minutes |

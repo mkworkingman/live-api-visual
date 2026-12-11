@@ -47,6 +47,7 @@ class PlaneStore {
   version = 0; // bumps when `list` is rebuilt
   clockOffset = 0; // server time minus client time, ms
   selectedId: string | null = null;
+  visible = true;
   route: RouteState | null = null;
   summary: Summary = { count: 0, connected: false, worldUpdatedMs: null, error: null };
 
@@ -118,11 +119,19 @@ class PlaneStore {
       });
   }
 
+  setVisible(visible: boolean) {
+    if (this.visible === visible) return;
+    this.visible = visible;
+    if (!visible) this.select(null);
+    emit();
+  }
+
   subscribe = (l: () => void) => {
     listeners.add(l);
     return () => void listeners.delete(l);
   };
   getSummary = () => this.summary;
+  getVisible = () => this.visible;
   getSelected = () => this.selectedId;
   getRoute = () => this.route;
 }
@@ -132,7 +141,11 @@ export const planeStore = new PlaneStore();
 const RAD = Math.PI / 180;
 
 /** Where a plane is now, assuming it keeps its heading and speed since its last report. */
-export function extrapolate(p: Plane, nowMs: number, out: { lat: number; lon: number }) {
+export function extrapolate(
+  p: Pick<Plane, "lat" | "lon" | "altitude" | "heading" | "speed" | "t">,
+  nowMs: number,
+  out: { lat: number; lon: number },
+) {
   const dt = Math.min(Math.max((nowMs - p.t) / 1000, 0), MAX_EXTRAPOLATE_S);
   const delta = (p.speed * dt) / (EARTH_RADIUS + p.altitude); // angle travelled, rad
   const h = p.heading * RAD;

@@ -13,6 +13,7 @@ import {
   Matrix4,
   Vector3,
 } from "three";
+import { shipStore } from "./ships/store";
 import {
   EARTH_RADIUS,
   extrapolate,
@@ -55,7 +56,7 @@ function usePlaneFeeds() {
     const poll = async () => {
       const { camera } = get();
       const d = camera.position.length();
-      if (busy || document.hidden || d > NEAR_MAX_DISTANCE) return;
+      if (busy || document.hidden || !planeStore.visible || d > NEAR_MAX_DISTANCE) return;
       busy = true;
       try {
         const p = camera.position;
@@ -111,6 +112,8 @@ function PlaneMarkers() {
   useFrame(({ camera }) => {
     const im = mesh.current;
     if (!im) return;
+    im.visible = planeStore.visible;
+    if (!planeStore.visible) return;
     const list = planeStore.list;
     const n = Math.min(list.length, MAX_PLANES);
     im.count = n;
@@ -176,7 +179,7 @@ function PlaneMarkers() {
     let down: { x: number; y: number } | null = null;
     const onDown = (e: PointerEvent) => (down = { x: e.clientX, y: e.clientY });
     const onUp = (e: PointerEvent) => {
-      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+      if (!planeStore.visible || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
       down = null;
       const { camera } = get();
       const rect = el.getBoundingClientRect();
@@ -202,6 +205,7 @@ function PlaneMarkers() {
         }
       }
       planeStore.select(best);
+      if (best) shipStore.select(null); // one selection at a time across layers
     };
     el.addEventListener("pointerdown", onDown);
     el.addEventListener("pointerup", onUp);
@@ -259,7 +263,8 @@ function RouteArc() {
     () => (route && typeof route === "object" ? greatCircle(route.origin, route.destination) : null),
     [route],
   );
-  if (!route || typeof route !== "object" || !points) return null;
+  const visible = useSyncExternalStore(planeStore.subscribe, planeStore.getVisible, () => true);
+  if (!visible || !route || typeof route !== "object" || !points) return null;
   return (
     <>
       <Line

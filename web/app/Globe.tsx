@@ -14,6 +14,7 @@ import {
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { TileManager } from "./earthTiles";
 import Planes from "./Planes";
+import Ships from "./Ships";
 
 function Earth() {
   const map = useTexture("/earth.jpg", (texture) => {
@@ -156,6 +157,7 @@ export default function Globe() {
         <Earth />
       </Suspense>
       <EarthTiles />
+      <Ships />
       <Planes />
       <Atmosphere />
       <ZoomAdaptive />
